@@ -1,15 +1,5 @@
 import type { Product, ProductCategory } from "@/types/product";
 
-export const categoryLabels: Record<ProductCategory, string> = {
-  hookahs: "Кальяны",
-  bases: "Колбы",
-  bowls: "Чаши",
-  tongs: "Щипцы",
-  hoses: "Шланги",
-  tobacco: "Табаки",
-  accessories: "Прочее",
-};
-
 const FRAME_COUNT = 24;
 
 function escapeXml(value: string) {
@@ -20,11 +10,50 @@ function escapeXml(value: string) {
     .replaceAll('"', "&quot;");
 }
 
-function studioFrame(label: string, index: number) {
-  const angle = (index / FRAME_COUNT) * Math.PI * 2;
-  const shift = Math.round(Math.sin(angle) * 56);
-  const width = Math.round(46 + Math.abs(Math.cos(angle)) * 38);
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 800 800"><rect width="800" height="800" fill="#F8F9FA"/><rect x="28" y="28" width="744" height="744" rx="28" fill="#F4F4F5" stroke="#E4E4E7" stroke-width="2"/><g transform="translate(${400 + shift} 400)"><ellipse cx="0" cy="168" rx="${width + 48}" ry="16" fill="#E4E4E7"/><rect x="${-width / 2}" y="-36" width="${width}" height="176" rx="16" fill="none" stroke="#111827" stroke-width="8"/><rect x="-5" y="-246" width="10" height="220" fill="#52525B"/><rect x="-64" y="-272" width="128" height="26" rx="8" fill="#111827"/></g><text x="52" y="70" fill="#52525B" font-family="Manrope, sans-serif" font-size="22">${escapeXml(label)}</text></svg>`;
+function silhouette(
+  category: ProductCategory,
+  width: number,
+  facing: string,
+  highlightX: number,
+) {
+  const half = width / 2;
+  const shine = `<rect x="${highlightX - 6}" y="-210" width="12" height="300" rx="6" fill="#FFFFFF" opacity="0.28"/>`;
+
+  switch (category) {
+    case "bases":
+      return `<ellipse cx="0" cy="132" rx="${half + 18}" ry="18" fill="#E4E4E7"/><path d="M ${-half} -40 C ${-half} 90 ${-half - 10} 140 0 148 C ${half + 10} 140 ${half} 90 ${half} -40 Z" fill="none" stroke="${facing}" stroke-width="8"/><ellipse cx="0" cy="-48" rx="${Math.max(18, half * 0.42)}" ry="10" fill="${facing}"/>${shine}`;
+    case "bowls":
+      return `<ellipse cx="0" cy="88" rx="${half + 10}" ry="12" fill="#E4E4E7"/><path d="M ${-half} -70 L ${-half * 0.42} 70 Q 0 96 ${half * 0.42} 70 L ${half} -70 Z" fill="none" stroke="${facing}" stroke-width="8"/><ellipse cx="0" cy="-74" rx="${half}" ry="12" fill="none" stroke="${facing}" stroke-width="8"/><circle cx="0" cy="-8" r="8" fill="${facing}"/>${shine}`;
+    case "tongs":
+      return `<ellipse cx="0" cy="120" rx="${half + 8}" ry="12" fill="#E4E4E7"/><path d="M ${-half} -130 Q ${-half * 0.2} 20 ${-18} 110" fill="none" stroke="${facing}" stroke-width="10" stroke-linecap="round"/><path d="M ${half} -130 Q ${half * 0.2} 20 18 110" fill="none" stroke="${facing}" stroke-width="10" stroke-linecap="round"/><circle cx="0" cy="-20" r="12" fill="${facing}"/>${shine}`;
+    case "hoses":
+      return `<ellipse cx="0" cy="128" rx="${half + 24}" ry="14" fill="#E4E4E7"/><path d="M ${-half} -90 C ${-half - 40} -10 ${half + 40} -10 ${half} 40 C ${-half} 80 ${-half} 20 ${half * 0.2} 110" fill="none" stroke="${facing}" stroke-width="14" stroke-linecap="round"/><circle cx="${half * 0.2}" cy="110" r="10" fill="${facing}"/>${shine}`;
+    case "tobacco":
+      return `<ellipse cx="0" cy="110" rx="${half + 16}" ry="14" fill="#E4E4E7"/><rect x="${-half}" y="-90" width="${width}" height="180" rx="28" fill="none" stroke="${facing}" stroke-width="8"/><path d="M -18 -20 C -8 -70 18 -70 18 -18 C 18 22 0 38 0 70" fill="none" stroke="${facing}" stroke-width="6"/><circle cx="${highlightX}" cy="-40" r="7" fill="${facing}"/>${shine}`;
+    case "accessories":
+      return `<ellipse cx="0" cy="96" rx="${half + 20}" ry="14" fill="#E4E4E7"/><ellipse cx="0" cy="-20" rx="${half}" ry="${Math.max(16, half * 0.35)}" fill="none" stroke="${facing}" stroke-width="10"/><ellipse cx="0" cy="-20" rx="${Math.max(16, half * 0.42)}" ry="${Math.max(8, half * 0.16)}" fill="${facing}"/><rect x="${-half * 0.18}" y="-78" width="${Math.max(12, half * 0.36)}" height="58" rx="6" fill="${facing}"/>${shine}`;
+    default:
+      return `<ellipse cx="0" cy="168" rx="${half + 28}" ry="16" fill="#E4E4E7"/><rect x="${-half}" y="-28" width="${width}" height="168" rx="18" fill="none" stroke="${facing}" stroke-width="8"/><rect x="-5" y="-246" width="10" height="228" fill="#52525B"/><rect x="${-half * 0.7}" y="-272" width="${Math.max(48, width * 0.7)}" height="26" rx="8" fill="${facing}"/>${shine}`;
+  }
+}
+
+function studioFrame(
+  label: string,
+  category: ProductCategory,
+  index: number,
+) {
+  const degrees = Math.round((index / FRAME_COUNT) * 360) % 360;
+  const turn = (index / FRAME_COUNT) * Math.PI * 2;
+  const cos = Math.cos(turn);
+  const sin = Math.sin(turn);
+  const shiftX = Math.round(sin * 86);
+  const width = Math.round(36 + Math.abs(cos) * 58);
+  const highlightX = Math.round(sin * (width / 2 - 8));
+  const facing = cos >= 0 ? "#111827" : "#3F3F46";
+  const orbitX = Math.round(400 + Math.cos(turn) * 268);
+  const orbitY = Math.round(400 + Math.sin(turn) * 268);
+  const object = silhouette(category, width, facing, highlightX);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 800 800"><rect width="800" height="800" fill="#F8F9FA"/><rect x="28" y="28" width="744" height="744" rx="28" fill="#F4F4F5" stroke="#E4E4E7" stroke-width="2"/><circle cx="400" cy="400" r="268" fill="none" stroke="#E4E4E7" stroke-width="2" stroke-dasharray="8 10"/><circle cx="${orbitX}" cy="${orbitY}" r="8" fill="#111827"/><g transform="translate(${400 + shiftX} 400)">${object}</g><text x="52" y="70" fill="#52525B" font-family="Manrope, sans-serif" font-size="22">${escapeXml(label)}</text><text x="748" y="70" text-anchor="end" fill="#111827" font-family="Manrope, sans-serif" font-size="28" font-weight="600">${degrees}°</text></svg>`;
 
   return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
 }
@@ -33,7 +62,7 @@ function withStudioArt(
   product: Omit<Product, "imageUrl" | "frames360">,
 ): Product {
   const frames360 = Array.from({ length: FRAME_COUNT }, (_, index) =>
-    studioFrame(product.name, index),
+    studioFrame(product.name, product.category, index),
   );
 
   return {
@@ -188,4 +217,42 @@ export const products: Product[] = [
     ],
     inStock: true,
   }),
+  withStudioArt({
+    id: "ember-ring",
+    slug: "ember-ring",
+    name: "Калауд Ember Ring",
+    category: "accessories",
+    price: 1890,
+    currency: "₽",
+    shortDescription: "Кольцо жара с ровным прогревом и съёмной крышкой.",
+    fullDescription:
+      "Компактный калауд для глиняных фанелов: корпус держит кубики угля над табаком, а боковые прорези дают стабильный жар без пережога кромки.",
+    specs: [
+      { label: "Диаметр", value: "75 мм" },
+      { label: "Материал", value: "Нержавеющая сталь" },
+      { label: "Крышка", value: "Съёмная" },
+      { label: "Вес", value: "190 г" },
+    ],
+    inStock: true,
+  }),
 ];
+
+export function getProductBySlug(slug: string) {
+  return products.find((product) => product.slug === slug);
+}
+
+export function getRelatedProducts(slug: string, limit = 4) {
+  const current = getProductBySlug(slug);
+  if (!current) {
+    return products.slice(0, limit);
+  }
+
+  const sameCategory = products.filter(
+    (product) => product.slug !== slug && product.category === current.category,
+  );
+  const others = products.filter(
+    (product) => product.slug !== slug && product.category !== current.category,
+  );
+
+  return [...sameCategory, ...others].slice(0, limit);
+}
